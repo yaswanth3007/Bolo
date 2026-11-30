@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bolo – speak the bill</title>
+  <meta name="description" content="Voice-first billing for India’s small shops. Read the customer’s list aloud and Bolo writes the bill.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%BE%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Baloo+Tammudu+2:wght@600;800&family=Hind:wght@400;500;600&family=Hind+Guntur:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="sign">
+    <div class="sign-inner">
+      <div class="sign-board">
+        <h1 id="shopName" class="shop">Sri Lakshmi Kirana</h1>
+        <p class="tagline">Read out the customer’s list. Bolo writes the bill.</p>
+      </div>
+      <div class="status">
+        <span id="voiceStatus" class="chip">Checking voice</span>
+        <span id="aiStatus" class="chip">AI parsing: key not set</span>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab is-active" role="tab" aria-selected="true" data-tab="bill">Bill</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="prices">Price list</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-bill" class="view">
+      <div class="counter">
+        <div class="lang-row">
+          <label for="lang">I’ll speak in</label>
+          <select id="lang">
+            <option value="te-IN">తెలుగు (Telugu)</option>
+            <option value="hi-IN">हिन्दी (Hindi)</option>
+            <option value="en-IN">English</option>
+          </select>
+        </div>
+
+        <button id="mic" class="mic" type="button" aria-pressed="false">
+          <span class="mic-dot" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/>
+              <path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
+          </span>
+          <span id="micLabel">Tap to speak</span>
+        </button>
+
+        <p id="interim" class="interim" aria-live="polite"></p>
+        <p id="prompt" class="prompt" role="status"></p>
+        <div id="guesses" class="guesses" role="group" aria-label="Did you mean" hidden></div>
+
+        <form id="typeForm" class="type-form" autocomplete="off">
+          <label for="typed" class="visually-hidden">Type what you would say</label>
+          <input id="typed" type="text" placeholder="Or type it, like: 2 kilo sugar, 1 litre oil">
+          <button type="submit">Send</button>
+        </form>
+
+        <div class="examples">
+          <p class="examples-title">Try saying</p>
+          <div id="examples" class="chips"></div>
+        </div>
+
+        <div class="heard-wrap">
+          <p class="examples-title">Heard just now</p>
+          <ol id="heard" class="heard"></ol>
+        </div>
+      </div>
+
+      <div class="bill-wrap">
+        <article id="bill" class="paper" aria-live="polite">
+          <header class="bill-head">
+            <h2 id="billTitle">New bill</h2>
+            <span id="billStatus" class="badge">Open</span>
+          </header>
+          <ul id="lines" class="lines"></ul>
+          <p id="emptyBill" class="empty">Items appear here as you speak them.</p>
+
+          <dl class="totals">
+            <div><dt>Subtotal</dt><dd id="subtotal">₹0</dd></div>
+            <div id="discountRow" hidden><dt>Discount</dt><dd id="discount">−₹0</dd></div>
+            <div class="grand"><dt>Total</dt><dd id="total">₹0</dd></div>
+          </dl>
+
+          <div class="pay" role="group" aria-labelledby="payLabel">
+            <span id="payLabel" class="pay-label">Paid by</span>
+            <button type="button" class="pay-btn" data-pay="cash" aria-pressed="false">Cash</button>
+            <button type="button" class="pay-btn" data-pay="upi" aria-pressed="false">UPI</button>
+            <button type="button" class="pay-btn" data-pay="card" aria-pressed="false">Card</button>
+            <button type="button" class="pay-btn" data-pay="khata" aria-pressed="false">Khata</button>
+          </div>
+
+          <div class="bill-actions">
+            <button type="button" id="doneBtn" class="primary">Finish bill</button>
+            <button type="button" id="receiptBtn" hidden>Show receipt</button>
+            <button type="button" id="newBtn">New bill</button>
+            <button type="button" id="cancelBtn" class="quiet">Cancel bill</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="view-prices" class="view" hidden>
+      <div class="ledger">
+        <header class="ledger-head">
+          <div>
+            <h2>Price list</h2>
+            <p class="muted">Bolo matches any of these names when you speak. Change a price and it’s used straight away.</p>
+          </div>
+        </header>
+        <div class="table-scroll">
+          <table class="price-table">
+            <thead><tr><th>Item</th><th>Other names</th><th>Sold per</th><th class="num">Price (₹)</th></tr></thead>
+            <tbody id="priceRows"></tbody>
+          </table>
+        </div>
+        <form id="addItemForm" class="add-item">
+          <h3>Add an item</h3>
+          <label>Name <input name="name" required maxlength="60" placeholder="Jeera"></label>
+          <label>Sold per
+            <select name="unit">
+              <option value="kg">kg</option><option value="litre">litre</option><option value="packet">packet</option>
+              <option value="piece">piece</option><option value="bunch">bunch</option><option value="bottle">bottle</option>
+              <option value="box">box</option>
+            </select>
+          </label>
+          <label>Price (₹) <input name="price" type="number" min="0.5" step="0.5" required placeholder="400"></label>
+          <label class="wide">Other names, separated by commas <input name="aliases" placeholder="जीरा, జీలకర్ర, cumin"></label>
+          <button type="submit" class="primary">Add item</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="receiptDialog" aria-labelledby="receiptHeading">
+    <h2 id="receiptHeading" class="visually-hidden">Receipt</h2>
+    <div id="receiptBody"></div>
+    <div class="dialog-actions">
+      <button type="button" id="printBtn" class="primary">Print or save as PDF</button>
+      <button type="button" id="closeReceipt">Close</button>
+    </div>
+  </dialog>
+  <div id="printArea" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/bill.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

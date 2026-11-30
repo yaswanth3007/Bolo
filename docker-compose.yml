@@ -1,0 +1,17 @@
+services:
+  bolo:
+    build: .
+    image: bolo-voice-billing
+    ports:
+      - "${HOST_PORT:-8000}:8000"
+    environment:
+      SHOP_NAME: ${SHOP_NAME:-Sri Lakshmi Kirana}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-claude-haiku-5-5}
+    volumes:
+      - bolo-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  bolo-data:
